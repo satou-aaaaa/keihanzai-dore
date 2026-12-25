@@ -19,8 +19,8 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: 
 const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) await q.click("#howto-ok"); if (await q.evaluate(() => !!(window.Core && Core.coach && Core.coach.active()))) { await q.evaluate(() => { Core.coach.leave(); scrollTo(0, 0); }); await q.waitForTimeout(100); } }; // はじめての練習の吹き出しをやめてホームへ（sync-template の migrateFirstQa が足した）
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
-const PINS = "meiwaku:7.2.20223121131:9.2,uso:10.0.20233102012:8.3,basho2:7.1.31323301020:2.9.3,kyoku2:10.1.32220302200:9.3.7,kakushi:0.0.02013130212:1.4.6,hinage:6.2.20230000100:5.4.9,kei2:1:2.3.4,joken:3:3.1.2;abu:4.1.22202023230:5.0,uso:10.1.21331311020:3.8,kyoku2:7.1.10033202022:6.2.3,kei:1:1.0.2,joken:0:1.3.2,nozoki:3.0.20033110222:2.1.7,mida:7.2.12302020031:8.3.10,kakushi:1.1.20111113102:0.5.6;abu:0.2.21031323212:5.4,meiwaku:7.1.22212212030:9.2,basho2:2.0.21202323001:3.8.4,abu2:1.1.31120132132:6.4.5,hinage:6.0.20002302112:5.4.0,nozoki:2.0.30220133102:3.1.7,mida:8.2.21232332210:7.10.3,kakushi:0.1.12222022200:1.5.4";
-const PINQ = "600685dc4f5667c5"; // 公開の日からの問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
+const PINS = "meiwaku:7.2.20223121131:9.2,uso:10.0.20233102012:8.3,basho2:7.1.31323301020:2.9.3,kyoku2:10.1.32220302200:9.3.7,kakushi:0.0.02013130212:1.2.7,hinage:6.2.20230000100:5.4.9,kei2:1:2.3.4,joken:3:3.1.2;abu:4.1.22202023230:5.0,uso:10.1.21331311020:3.8,kyoku2:7.1.10033202022:6.2.3,kei:1:1.0.2,joken:0:1.3.2,nozoki:3.0.20033110222:2.1.7,mida:7.2.12302020031:8.3.10,kakushi:1.1.20111113102:0.3.7;abu:0.2.21031323212:5.4,meiwaku:7.1.22212212030:9.2,basho2:2.0.21202323001:3.8.4,abu2:1.1.31120132132:6.4.5,hinage:6.0.20002302112:5.4.0,nozoki:2.0.30220133102:3.1.7,mida:8.2.21232332210:7.10.3,kakushi:0.1.12222022200:1.3.2";
+const PINQ = "182cc468d34dfeb2"; // 公開の日からの問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 行いの表（ゲームとは別に書いた表。data.js の答えがこれと合うかを見る）
 // 出典：e-Gov法令検索 軽犯罪法（2026-12-25 に読んだ）。第1条の第2・3・9・11・12・14・16・23・27・32・33号、第2〜4条。刑は刑法第16条（拘留）・第17条（科料）
@@ -153,7 +153,8 @@ check("乱数は sort の比較の中で引かない（ブラウザで引く回�
 check("言い方：「絶対」と言い切らない", !/絶対に安全|絶対に来ない|必ず上陸/.test(gameOwn(html) + gen + readme));
 { const howto = (html.match(/<dialog id="howto"[\s\S]*?<\/dialog>/) || [""])[0], ab = (html.match(/function about\(\)[\s\S]*?\n}/) || [""])[0], dis = (t) => /には使わず/.test(t) && /弁護士/.test(t);
   check("言い方：遊び方・「このゲームについて」・README のどれにも、実際の事件の判断や法律相談には使わず、弁護士などに相談することがある", dis(howto) && dis(ab) && dis(readme), `遊び方 ${dis(howto)}・について ${dis(ab)}・README ${dis(readme)}`); }
-check("写し元（雪よみ）の言葉が残っていない（game-dev.md A 手順5）", !/雪|気象庁|予報用語|ふぶき|ひょう|あられ|みぞれ|降雪|積雪|yuki|yuk-|YUK|jma\\.go\\.jp|窃盗|強盗|詐欺|恐喝|横領|器物損壊|名誉毀損|住居侵入|tsumi|tsm-|TSM|どの罪|刑法の罪/.test(gameOwn(html).replace(/<!-- a11y:begin[\s\S]*?a11y:end -->/, "").replace(/<!-- store:begin[\s\S]*?store:end -->/, "") + gen + readme));
+check("写し元（雪よみ）の言葉が残っていない（game-dev.md A 手順5）", !/雪|気象庁|予報用語|ふぶき|ひょう|あられ|みぞれ|降雪|積雪|yuki|yuk-|YUK|jma\\.go\\.jp|窃盗|強盗|詐欺|恐喝|横領|器物損壊|名誉毀損|住居侵入|tsumi|tsm-|TSM|どの罪|刑法の罪|❄/.test(gameOwn(html).replace(/<!-- a11y:begin[\s\S]*?a11y:end -->/, "").replace(/<!-- store:begin[\s\S]*?store:end -->/, "") + gen + readme));
+check("条文の言葉（joken）の説明は問いごとに違う（1つの説明を全部の問いに出さない）", new Set(Array.from({ length: 30 }, (_, i) => G.make(`joken|wy${i}`).why)).size >= 5);
 check("画面にお笑いの言葉を入れない（本物っぽく）", !/お笑い|ギャグ|ツッコミ|なんでやねん|（うそ）/.test(html + gen));
 check("引き継ぎ：transfer.js をゲームの script より前に、このゲームの記録のキー（記録・文字・復習）だけで読む・depth.js も前に読む", /<script src="transfer\.js" data-game="keihanzai-dore" data-keys="khz-v1,khz-fs,khz-depth"><\/script>\s*<script src="depth\.js" data-game="keihanzai-dore" data-key="khz-depth"><\/script>\s*<\/head>/.test(html) && html.indexOf('src="transfer.js"') < html.indexOf('src="data.js"') && /data-hk/.test(html) && existsSync(path.join(root, "transfer.js")));
 check("好きなだけ遊べる：チケット・回数の上限・🔒で開くモードを入れない（game-dev.md F1・F2）", !/🎫|チケット|すると開く|🔒/.test(gameOwn(html)) && !/\blife\b|ELIFE/.test(gameOwn(html)));
