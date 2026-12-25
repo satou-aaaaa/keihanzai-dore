@@ -20,7 +20,8 @@ const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) a
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
 const PINS = "meiwaku:7.2.20223121131:9.2,uso:10.0.20233102012:8.3,basho2:7.1.31323301020:2.9.3,kyoku2:10.1.32220302200:9.3.7,kakushi:0.0.02013130212:1.2.7,hinage:6.2.20230000100:5.4.9,kei2:1:2.3.4,joken:3:3.1.2;abu:4.1.22202023230:5.0,uso:10.1.21331311020:3.8,kyoku2:7.1.10033202022:6.2.3,kei:1:1.0.2,joken:0:1.3.2,nozoki:3.0.20033110222:2.1.7,mida:7.2.12302020031:8.3.10,kakushi:1.1.20111113102:0.3.7;abu:0.2.21031323212:5.4,meiwaku:7.1.22212212030:9.2,basho2:2.0.21202323001:3.8.4,abu2:1.1.31120132132:6.4.5,hinage:6.0.20002302112:5.4.0,nozoki:2.0.30220133102:3.1.7,mida:8.2.21232332210:7.10.3,kakushi:0.1.12222022200:1.3.2";
-const PINQ = "182cc468d34dfeb2"; // 公開の日からの問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
+const PINQ = "e6f4a6242a2393ea"; // 公開の日（2026-12-25）の問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）。12/25までの出題は変えない
+const PINQ2 = "bb84c8dccf5af26c"; // 2026-12-26 の出題から（2段目の答えの言葉を場面に入れない形に切り替えた。選び肢・答え・2段目は同じで、問題文だけちがう）。2026-12-25 に作成
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 行いの表（ゲームとは別に書いた表。data.js の答えがこれと合うかを見る）
 // 出典：e-Gov法令検索 軽犯罪法（2026-12-25 に読んだ）。第1条の第2・3・9・11・12・14・16・23・27・32・33号、第2〜4条。刑は刑法第16条（拘留）・第17条（科料）
@@ -100,6 +101,13 @@ const SRC_RE = /^https:\/\/laws\.e-gov\.go\.jp\/law\/323AC0000000039$/;
   check("出典は e-Gov法令検索の軽犯罪法だけ", Object.values(G.SRC).every(([, u]) => SRC_RE.test(u)) && Object.keys(G.SRC).length === 1);
   check("懲役・禁錮（古い言い方）・判例・年号・言い切りを問題にしない", !G.KINDS.some((k) => { const all = [k.why, k.look, k.key]; for (let i = 0; i < 100; i++) { const P = G.make(`${k.id}|nz${i}`); all.push(P.q, P.why, ...P.opts); } return /懲役|禁錮|判例|最高裁|20[0-9]{2}年|絶対/.test(all.join()); }));
   check("2段目の選び肢に1段目の答えの言葉を書かない（1段目の答えから2段目が分かってしまう。fuuryoku-yomi #1 の CodeRabbit）", Object.values(G.GROUPS).every((g) => !TERMS.some((t) => (g.name + g.sub).includes(t))));
+  // 2026-12-26 の出題から、場面の文に2段目の答えの言葉（またはその言い換え）を入れない（読めば2段目の答えが分かってしまう。incidents/2026-12-25-game-stage2-answer-in-scene.md）
+  { const LEAK = /正当な理由|理由(?:も|が|は)?な(?:く|い)|わけもなく|相当の注意|注意をしな|注意せず|みだりに|むやみ|公務員|役所/, hit = [];
+    for (const id of Object.keys(NAMEK)) for (let s = 0; s < 150; s++) { const P = G.make(`${id}|nl${s}`); if (LEAK.test(P.q)) hit.push(P.q); }
+    for (const d of ["2026-12-26", "2027-01-05", "2028-03-01"]) for (const t of [...G.dailyTags(d), ...G.hardTags(d)]) { const P = G.make(t); if (LEAK.test(P.q)) hit.push(d + ":" + P.q); }
+    check("場面の文に、2段目の答えの言葉（正当な理由・相当の注意・みだりに・公務員とその言い換え）が入っていない（12/26の出題から・日付なしの練習も）", hit.length === 0, hit.slice(0, 3).join(" / "));
+    const old = G.make("abu|2026-12-25:d0");
+    check("12/25までの出題は変えない（日付つきの種は昔の言い回しのまま。今日の問題・遊んだ記録を守る）", /正当な理由|相当の注意|みだりに|公務員/.test(G.make("abu|2026-12-25:d0").q + G.make("abu2|2026-12-25:d1").q + G.make("mida|2026-12-24:d1").q + G.make("kyoku2|2026-12-25:d2").q), old.q); }
   check("2段目は4つ（正当な理由がなくて／相当の注意をしないで／みだりに／公務員が出てくる）", Object.keys(G.GROUPS).join() === GKEYS.join() && GKEYS.every((g, i) => G.GROUPS[g].name === GNAME[i]));
 }
 {
@@ -135,9 +143,10 @@ const SRC_RE = /^https:\/\/laws\.e-gov\.go\.jp\/law\/323AC0000000039$/;
     check("上級を回して選んでも、2か月のうちにむずかしい種類が全部出る", G.kindsOf(2).every((k) => seen.has(k)), [...seen].join());
   }
   // 表に出る問題文・選び肢の並び・答え・2段目も見る（言い回しだけを直しても印が変わらないため。CodeRabbit uruu-yomi #1・shoku-yomi #1）
-  const shown = days.map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return [P.q, P.opts.join("/"), P.ans, P.grp || ""].join("|"); }).join("\n")).join("\n");
-  const pinq = createHash("sha256").update(shown).digest("hex").slice(0, 16);
-  check("公開の日からの日の5問と上級3問の問題文・選び肢の並び・答え・2段目が作ったときのまま", pinq === PINQ, pinq);
+  const shownOf = (ds) => ds.map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return [P.q, P.opts.join("/"), P.ans, P.grp || ""].join("|"); }).join("\n")).join("\n");
+  const pinq = createHash("sha256").update(shownOf(["2026-12-25"])).digest("hex").slice(0, 16), pinq2 = createHash("sha256").update(shownOf(["2026-12-26", "2027-01-05"])).digest("hex").slice(0, 16);
+  check("公開の日（12/25）の5問と上級3問の問題文・選び肢の並び・答え・2段目が作ったときのまま（今日までの出題は変えない）", pinq === PINQ, pinq);
+  check("12/26からの日（12/26・2027-01-05）の5問と上級3問の問題文・選び肢の並び・答え・2段目が作ったときのまま", pinq2 === PINQ2, pinq2);
 }
 // ---- 2. ファイルの中身 ----
 const html = readFileSync(path.join(root, "index.html"), "utf8"), gen = readFileSync(path.join(root, "data.js"), "utf8"), readme = readFileSync(path.join(root, "README.md"), "utf8");
