@@ -108,6 +108,11 @@ const SRC_RE = /^https:\/\/laws\.e-gov\.go\.jp\/law\/323AC0000000039$/;
     check("場面の文に、2段目の答えの言葉（正当な理由・相当の注意・みだりに・公務員とその言い換え）が入っていない（12/26の出題から・日付なしの練習も）", hit.length === 0, hit.slice(0, 3).join(" / "));
     const old = G.make("abu|2026-12-25:d0");
     check("12/25までの出題は変えない（日付つきの種は昔の言い回しのまま。今日の問題・遊んだ記録を守る）", /正当な理由|相当の注意|みだりに|公務員/.test(G.make("abu|2026-12-25:d0").q + G.make("abu2|2026-12-25:d1").q + G.make("mida|2026-12-24:d1").q + G.make("kyoku2|2026-12-25:d2").q), old.q); }
+  // 行いの問題の「正解の理由」は、答えの号と条文を出す（種類ごとの一般の説明だと、この問いの答えの理由にならない。2026-12-26 遊んで見つけた）。号は e-Gov を読んだ表（data.js とは別に書いた）
+  { const GOUT = { "刃物の隠し持ち": 2, "侵入道具の隠し持ち": 3, "のぞき見": 23, "禁止場所への立入り": 32, "危ない犬の放置": 12, "火の不注意": 9, "物の投げつけ": 11, "ごみ・廃物の投棄": 27, "はり札・はり紙": 33, "近所迷惑の大音量": 14, "うその通報": 16 }, bad = [];
+    for (const id of Object.keys(NAMEK)) for (let i = 0; i < 40; i++) { const P = G.make(`${id}|gou${i}`); if (!P.why.startsWith(`「${P.ans}」は第${GOUT[P.ans]}号。条文：「`) || !/」$/.test(P.why)) bad.push(P.ans + ":" + P.why.slice(0, 20)); }
+    check("行いの問題の正解の理由に、答えの号（第N号）と条文が出る（11の行いすべて・号は e-Gov のとおり）", bad.length === 0, bad.slice(0, 3).join(" / "));
+    const PP = G.make("abu|2026-12-27:d0"); check("決まりの問題の理由は、これまでどおり（号と条文を出さない）", !/条文：「/.test(G.make("kei|2026-12-27:d1").why)); }
   check("2段目は4つ（正当な理由がなくて／相当の注意をしないで／みだりに／公務員が出てくる）", Object.keys(G.GROUPS).join() === GKEYS.join() && GKEYS.every((g, i) => G.GROUPS[g].name === GNAME[i]));
 }
 {

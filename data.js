@@ -34,6 +34,21 @@
     "条文で、「公務員」が出てきます。第14号（制止）・第16号（申し出）です。",
   ];
   const GSRC = Object.fromEntries(GK.map((g) => [g, ["law"]]));
+  // 行いごとの号と条文（e-Gov 2026-12-26 に読み直した。附近→付近・虞→おそれ・つ→っ に今の書き方へ直し、長い所は…で略す）。正解の理由に出す
+  const GOU = [2, 3, 23, 32, 12, 9, 11, 27, 33, 14, 16];
+  const LAWQ = [
+    "正当な理由がなくて刃物、鉄棒その他…の器具を隠して携帯していた者",
+    "正当な理由がなくて合かぎ、のみ、ガラス切りその他…の器具を隠して携帯していた者",
+    "正当な理由がなくて人の住居、浴場、更衣場、便所その他…の場所をひそかにのぞき見た者",
+    "入ることを禁じた場所又は他人の田畑に正当な理由がなくて入った者",
+    "人畜に害を加える性癖のあることの明らかな犬…を正当な理由がなくて解放し…た者",
+    "相当の注意をしないで、建物、森林その他燃えるような物の付近で火をたき…た者",
+    "相当の注意をしないで、他人の身体又は物件に害を及ぼすおそれのある場所に物を投げ、注ぎ…た者",
+    "公共の利益に反してみだりにごみ、鳥獣の死体その他の汚物又は廃物を棄てた者",
+    "みだりに他人の家屋その他の工作物にはり札をし…た者",
+    "公務員の制止をきかずに、…の音を異常に大きく出して静穏を害し近隣に迷惑をかけた者",
+    "虚構の犯罪又は災害の事実を公務員に申し出た者",
+  ];
 
   // part:ri:begin（shared-workflows の template/parts/data/ri.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
@@ -238,7 +253,8 @@
     const dm = /^[^|]*\|(\d{4}-\d{2}-\d{2})/.exec(String(tag));
     sceneTable = dm && dm[1] < SINCE ? SCENE : SCENE2; // 12/25までの日付つきの種は昔の場面のまま（過去の出題と記録を変えない）
     const p = k.make(rng(seedOf(tag)), k.lv), grp = k.grp ? GK[GOF[TERMS.indexOf(p.ans)]] : null;
-    return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: k.why, ...p, grp, gwhy: grp ? GWHY[GK.indexOf(grp)] : "", src: [...new Set([...k.src, ...(grp ? GSRC[grp] : [])])].map((s) => SRC[s]) };
+    const ti = p.type === "act" ? TERMS.indexOf(p.ans) : -1, why = ti >= 0 ? `「${p.ans}」は第${GOU[ti]}号。条文：「${LAWQ[ti]}」` : k.why; // 行いの問題は、答えの号と条文を理由に出す（種類ごとの一般の説明だと、この問いの答えの理由にならない）
+    return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why, ...p, grp, gwhy: grp ? GWHY[GK.indexOf(grp)] : "", src: [...new Set([...k.src, ...(grp ? GSRC[grp] : [])])].map((s) => SRC[s]) };
   }
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}`;
 
